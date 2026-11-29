@@ -1,169 +1,73 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Crochet Pattern Generator</title>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      background-color: #fefcf9;
-      margin: 0;
-      padding: 0;
-    }
-
-    header {
-      background-color: #ffaec5;
-      padding: 20px;
-      text-align: center;
-    }
-
-    main {
-      max-width: 600px;
-      margin: 30px auto;
-      padding: 0 20px;
-    }
-
-    form {
-    text-align: center;
-    }
-
-    label {
-      display: block;
-      margin-top: 15px;
-      font-weight: bold;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 8px;
-      margin-top: 5px;
-      box-sizing: border-box;
-    }
-
-    .hidden {
-      display: none;
-    }
-
-    button {
-      background-color: #fc638f;
-      color: white;
-      border: none;
-      padding: 10px 20px;
-      margin-top: 20px;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background-color: #DE3163;
-    }
-
-    footer {
-      background-color: #ffaec5;
-      text-align: center;
-      padding: 10px;
-      margin-top: 30px;
-    }
+    body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 1rem; }
+    input, select, button { font-size: 1rem; padding: 0.4rem; width: 100%; box-sizing: border-box; }
+    button { margin-top: 1.5rem; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 1rem; white-space: pre-wrap; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Crochet Pattern Generator</h1>
-  </header>
+  <h1>Crochet Pattern Generator</h1>
 
-  <main>
-        <form id="patternForm">
-    <label for="shape">Select Project Shape</label>
-    <select id="shape" name="shape" required>
-        <option value="">-- Select --</option>
-        <option value="rectangle">Rectangle</option>
-        <option value="circle">Circle</option>
-        <option value="sphere">Sphere</option>
+  <label>Shape
+    <select id="shape">
+      <option value="circle">Circle</option>
+      <option value="sphere">Sphere</option>
+      <option value="rectangle">Rectangle</option>
     </select>
+  </label>
 
-    <label for="stitchType">Stitch Type</label>
-    <select id="stitchType" name="stitchType" required>
-        <option value="">-- Select Stitch Type --</option>
-        <option value="single crochet">Single Crochet</option>
-        <option value="half double crochet">Half Double Crochet</option>
-        <option value="double crochet">Double Crochet</option>
+  <label><span id="dim1-label">Diameter</span>
+    <input id="dim1" type="number" step="any" min="0" value="10">
+  </label>
+
+  <label id="dim2-wrap" hidden>Width
+    <input id="dim2" type="number" step="any" min="0" value="10">
+  </label>
+
+  <label>Yarn thickness
+    <input id="yarn" type="number" step="any" min="0" value="5">
+  </label>
+
+  <label>Stitch type
+    <select id="knot">
+      <option value="1">Single crochet</option>
+      <option value="2">Half double crochet</option>
     </select>
+  </label>
 
-    <label for="yarn">Yarn Thickness (mm)</label>
-    <input type="number" id="yarn" name="yarn" min="0.1" step="0.1" required />
+  <button id="go" disabled>Loading...</button>
+  <pre id="out"></pre>
 
-    <div id="rectangleInputs" class="hidden">
-        <label for="length">Length (cm)</label>
-        <input type="number" id="length" name="length" min="1" />
-
-        <label for="width">Width (cm)</label>
-        <input type="number" id="width" name="width" min="1" />
-    </div>
-
-    <div id="circleSphereInputs" class="hidden">
-        <label for="diameter">Diameter (cm)</label>
-        <input type="number" id="diameter" name="diameter" min="1" />
-    </div>
-
-    <button type="submit">Generate Pattern</button>
-    </form>
-
-    <div id="output"></div>
-  </main>
-
-  <footer>
-    &copy; Plknit00 2025
-  </footer>
-
+  <script src="crochet.js"></script>
   <script>
-    const shapeSelect = document.getElementById("shape");
-    const rectangleInputs = document.getElementById("rectangleInputs");
-    const circleSphereInputs = document.getElementById("circleSphereInputs");
+    const $ = id => document.getElementById(id);
 
-    shapeSelect.addEventListener("change", function() {
-      const shape = shapeSelect.value;
-      if (shape === "rectangle") {
-        rectangleInputs.classList.remove("hidden");
-        circleSphereInputs.classList.add("hidden");
-      } else if (shape === "circle" || shape === "sphere") {
-        rectangleInputs.classList.add("hidden");
-        circleSphereInputs.classList.remove("hidden");
-      } else {
-        rectangleInputs.classList.add("hidden");
-        circleSphereInputs.classList.add("hidden");
-      }
+    $("shape").onchange = () => {
+      const isRect = $("shape").value === "rectangle";
+      $("dim1-label").textContent = isRect ? "Length" : "Diameter";
+      $("dim2-wrap").hidden = !isRect;
+    };
+
+    createModule().then(m => {
+      $("go").disabled = false;
+      $("go").textContent = "Generate pattern";
+      $("go").onclick = () => {
+        $("out").textContent = m.generate(
+          $("shape").value,
+          parseFloat($("dim1").value),
+          parseFloat($("dim2").value) || 0,
+          parseFloat($("yarn").value),
+          parseInt($("knot").value, 10)
+        );
+      };
     });
-
-    const form = document.getElementById("patternForm");
-    const output = document.getElementById("output");
-
-    form.addEventListener("submit", function(event) {
-      event.preventDefault();
-      const shape = shapeSelect.value;
-      const stitchType = document.getElementById("stitchType").value;
-      const yarn = document.getElementById("yarn").value;
-
-      let result = `<h2>Pattern Input Summary</h2>`;
-      result += `<p>Shape: ${shape}</p>`;
-      result += `<p>Stitch Type: ${stitchType}</p>`;
-      result += `<p>Yarn Thickness: ${yarn} mm</p>`;
-
-      if (shape === "rectangle") {
-        const length = document.getElementById("length").value;
-        const width = document.getElementById("width").value;
-        result += `<p>Length: ${length} cm</p>`;
-        result += `<p>Width: ${width} cm</p>`;
-      } else if (shape === "circle" || shape === "sphere") {
-        const diameter = document.getElementById("diameter").value;
-        result += `<p>diameter: ${diameter} cm</p>`;
-      }
-
-      // Display the input summary for now
-      // Later, connect this to your backend pattern generation function
-      output.innerHTML = result;
-    });
-  </script> 
-  <script src="script.js"></script>
+  </script>
 </body>
 </html>
