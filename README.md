@@ -1,5 +1,5 @@
 <h1>crochet_pattern_gen</h1>
-<h2>Link to pattern generator site: [LINK](https://plknit00.github.io/crochet_pattern_gen/)</h2>
+<h3>Link to pattern generator site: LINK(https://plknit00.github.io/crochet_pattern_gen/)</h3>
 <br>
 <h3>Generates crochet patterns for various yarn sizes and product sizes</h3>
 <br>
