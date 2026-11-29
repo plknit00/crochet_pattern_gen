@@ -1,72 +1,169 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crochet Pattern Generator</title>
   <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
-    label { display: block; margin-top: 1rem; }
-    input, select, button { font-size: 1rem; padding: 0.4rem; width: 100%; box-sizing: border-box; }
-    button { margin-top: 1.5rem; cursor: pointer; }
-    pre { background: #f4f4f4; padding: 1rem; white-space: pre-wrap; }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #fefcf9;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background-color: #ffaec5;
+      padding: 20px;
+      text-align: center;
+    }
+
+    main {
+      max-width: 600px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+
+    form {
+      text-align: center;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      box-sizing: border-box;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    button {
+      background-color: #fc638f;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin-top: 20px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #DE3163;
+    }
+
+    button:disabled {
+      background-color: #ffaec5;
+      cursor: default;
+    }
+
+    #output pre {
+      background-color: #fff;
+      border: 2px solid #ffaec5;
+      border-radius: 5px;
+      padding: 15px;
+      white-space: pre-wrap;
+      font-family: inherit;
+    }
+
+    footer {
+      background-color: #ffaec5;
+      text-align: center;
+      padding: 10px;
+      margin-top: 30px;
+    }
   </style>
 </head>
 <body>
-  <h1>Crochet Pattern Generator</h1>
+  <header>
+    <h1>Crochet Pattern Generator</h1>
+  </header>
 
-  <label>Shape
-    <select id="shape">
-      <option value="circle">Circle</option>
-      <option value="sphere">Sphere</option>
-      <option value="rectangle">Rectangle</option>
-    </select>
-  </label>
+  <main>
+    <form id="patternForm">
+      <label for="shape">Select Project Shape</label>
+      <select id="shape" name="shape">
+        <option value="circle">Circle</option>
+        <option value="sphere">Sphere</option>
+        <option value="rectangle">Rectangle</option>
+      </select>
 
-  <label><span id="dim1-label">Diameter</span>
-    <input id="dim1" type="number" step="any" min="0" value="10">
-  </label>
+      <label for="stitchType">Stitch Type</label>
+      <select id="stitchType" name="stitchType">
+        <option value="1">Single Crochet</option>
+        <option value="2">Half Double Crochet</option>
+      </select>
 
-  <label id="dim2-wrap" hidden>Width
-    <input id="dim2" type="number" step="any" min="0" value="10">
-  </label>
+      <label for="yarn">Yarn Thickness (mm)</label>
+      <input type="number" id="yarn" name="yarn" min="0.1" step="0.1" required />
 
-  <label>Yarn thickness
-    <input id="yarn" type="number" step="any" min="0" value="5">
-  </label>
+      <div id="rectangleInputs" class="hidden">
+        <label for="length">Length (cm)</label>
+        <input type="number" id="length" name="length" min="1" step="any" />
 
-  <label>Stitch type
-    <select id="knot">
-      <option value="1">Single crochet</option>
-      <option value="2">Half double crochet</option>
-    </select>
-  </label>
+        <label for="width">Width (cm)</label>
+        <input type="number" id="width" name="width" min="1" step="any" />
+      </div>
 
-  <button id="go" disabled>Loading...</button>
-  <pre id="out"></pre>
+      <div id="circleSphereInputs">
+        <label for="diameter">Diameter (cm)</label>
+        <input type="number" id="diameter" name="diameter" min="1" step="any" required />
+      </div>
+
+      <button type="submit" id="go" disabled>Loading...</button>
+    </form>
+
+    <div id="output"></div>
+  </main>
+
+  <footer>
+    &copy; Plknit00 2025
+  </footer>
 
   <script src="crochet.js"></script>
   <script>
     const $ = id => document.getElementById(id);
 
-    $("shape").onchange = () => {
+    // Show the right dimension inputs for the selected shape
+    function updateShapeInputs() {
       const isRect = $("shape").value === "rectangle";
-      $("dim1-label").textContent = isRect ? "Length" : "Diameter";
-      $("dim2-wrap").hidden = !isRect;
-    };
+      $("rectangleInputs").classList.toggle("hidden", !isRect);
+      $("circleSphereInputs").classList.toggle("hidden", isRect);
+      $("length").required = isRect;
+      $("width").required = isRect;
+      $("diameter").required = !isRect;
+    }
+    $("shape").addEventListener("change", updateShapeInputs);
+    updateShapeInputs();
 
+    // Load the WebAssembly generator, then enable the button
     createModule().then(m => {
       $("go").disabled = false;
-      $("go").textContent = "Generate pattern";
-      $("go").onclick = () => {
-        $("out").textContent = m.generate(
-          $("shape").value,
-          parseFloat($("dim1").value),
-          parseFloat($("dim2").value) || 0,
-          parseFloat($("yarn").value),
-          parseInt($("knot").value, 10)
-        );
-      };
+      $("go").textContent = "Generate Pattern";
+
+      $("patternForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const shape = $("shape").value;
+        const isRect = shape === "rectangle";
+
+        const dim1 = parseFloat(isRect ? $("length").value : $("diameter").value);
+        const dim2 = isRect ? parseFloat($("width").value) : 0;
+        const yarn = parseFloat($("yarn").value);
+        const knot = parseInt($("stitchType").value, 10);
+
+        const pattern = m.generate(shape, dim1, dim2, yarn, knot);
+
+        const pre = document.createElement("pre");
+        pre.textContent = pattern;
+        $("output").replaceChildren(pre);
+      });
     });
   </script>
 </body>
